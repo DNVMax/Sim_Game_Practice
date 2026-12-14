@@ -80,8 +80,9 @@ public class ScannerAndGrabber : MonoBehaviour
                 {
                     grabDistance = hit.distance;
                     grabbedBox.useGravity = false;
-                    grabbedBox.angularVelocity = Vector3.zero; // Сбрасываем любое вращение
-                    grabbedBox.freezeRotation = true;          // Запрещаем коробке крутиться в руках
+                    grabbedBox.angularVelocity = Vector3.zero;
+                    grabbedBox.freezeRotation = true;
+                    grabbedBox.interpolation = RigidbodyInterpolation.Interpolate; // <-- Делает движение идеально плавным
                 }
             }
         }
@@ -90,7 +91,9 @@ public class ScannerAndGrabber : MonoBehaviour
     private void DropBox()
     {
         grabbedBox.useGravity = true;
-        grabbedBox.freezeRotation = false; // Возвращаем нормальную физику при падении
+        grabbedBox.freezeRotation = false;
+        grabbedBox.interpolation = RigidbodyInterpolation.None; // <-- Возвращаем обратно после броска
         grabbedBox = null;
     }
 }
+
