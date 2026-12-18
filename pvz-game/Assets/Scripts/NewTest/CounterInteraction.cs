@@ -1,18 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class CounterInteraction : MonoBehaviour
+public class CounterInteraction : MonoBehaviour, IInteractable
 {
     [Header("UI Элементы")]
     public GameObject qrCodePanel;
     public Slider scanProgressBar;
     public GameObject questTracker;
 
+    [Header("Квадратная зона выдачи на стойке")]
+    public Transform deliveryZonePoint;
+    public Vector3 deliveryBoxSize = new Vector3(1.5f, 0.5f, 0.8f);
+
     [Header("Настройки")]
     public float scanTime = 1.5f;
     public int itemsInOrder = 2;
 
-    private bool isPlayerInRange = false;
     private bool isScanning = false;
     private float currentScanTime = 0f;
 
@@ -27,39 +31,54 @@ public class CounterInteraction : MonoBehaviour
         if (questTracker != null) questTracker.SetActive(false);
     }
 
-    private void OnTriggerEnter(Collider other)
+    public string GetPrompt()
     {
-        if (other.CompareTag("Player"))
-        {
-            isPlayerInRange = true;
-            PlayerController player = other.GetComponent<PlayerController>();
-            if (player != null) player.SetCurrentCounter(this);
-        }
-    }
+        if (isScanning) return "";
+        if (!OrderManager.Instance.hasActiveOrder) return "[E] Сканировать QR-код";
 
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
+        if (OrderManager.Instance.IsOrderComplete())
         {
-            isPlayerInRange = false;
-            CancelScanning();
-            PlayerController player = other.GetComponent<PlayerController>();
-            if (player != null) player.ClearCurrentCounter();
+            if (AreAllItemsOnCounter())
+                return "[E] Выдать заказ";
+            else
+                return "Положите отсканированные товары на стойку";
         }
+
+        return "Соберите и отсканируйте заказ на складе";
     }
 
     public void Interact()
     {
-        if (!isPlayerInRange || isScanning) return;
+        if (isScanning) return;
 
         if (!OrderManager.Instance.hasActiveOrder)
         {
             StartScanning();
         }
-        else if (OrderManager.Instance.IsOrderComplete())
+        else if (OrderManager.Instance.IsOrderComplete() && AreAllItemsOnCounter())
         {
             GiveOrderToCustomer();
         }
+    }
+
+    private bool AreAllItemsOnCounter()
+    {
+        Vector3 checkCenter = deliveryZonePoint != null ? deliveryZonePoint.position : transform.position;
+        Quaternion checkRotation = deliveryZonePoint != null ? deliveryZonePoint.rotation : transform.rotation;
+
+        Collider[] hits = Physics.OverlapBox(checkCenter, deliveryBoxSize * 0.5f, checkRotation);
+
+        int scannedItemsOnTable = 0;
+        foreach (var col in hits)
+        {
+            ParcelItem item = col.GetComponent<ParcelItem>();
+            if (item != null && item.isScannedForOrder)
+            {
+                scannedItemsOnTable++;
+            }
+        }
+
+        return scannedItemsOnTable >= OrderManager.Instance.GetOrderCount();
     }
 
     private void StartScanning()
@@ -94,20 +113,28 @@ public class CounterInteraction : MonoBehaviour
 
     private void GiveOrderToCustomer()
     {
-        Collider[] itemsOnCounter = Physics.OverlapSphere(transform.position, 2f);
+        Vector3 checkCenter = deliveryZonePoint != null ? deliveryZonePoint.position : transform.position;
+        Quaternion checkRotation = deliveryZonePoint != null ? deliveryZonePoint.rotation : transform.rotation;
+        Collider[] itemsOnCounter = Physics.OverlapBox(checkCenter, deliveryBoxSize * 0.5f, checkRotation);
+
         foreach (var col in itemsOnCounter)
         {
             ParcelItem item = col.GetComponent<ParcelItem>();
-            if (item != null && item.isScannedForOrder) Destroy(item.gameObject);
+            if (item != null && item.isScannedForOrder)
+            {
+                Destroy(item.gameObject);
+            }
         }
         OrderManager.Instance.CompleteOrder();
     }
 
-    private void CancelScanning()
+    private void OnDrawGizmosSelected()
     {
-        isScanning = false;
-        currentScanTime = 0f;
-        if (qrCodePanel != null) qrCodePanel.SetActive(false);
-        if (scanProgressBar != null) scanProgressBar.gameObject.SetActive(false);
+        Gizmos.color = Color.yellow;
+        Vector3 checkCenter = deliveryZonePoint != null ? deliveryZonePoint.position : transform.position;
+        Quaternion checkRotation = deliveryZonePoint != null ? deliveryZonePoint.rotation : transform.rotation;
+
+        Gizmos.matrix = Matrix4x4.TRS(checkCenter, checkRotation, Vector3.one);
+        Gizmos.DrawWireCube(Vector3.zero, deliveryBoxSize);
     }
 }

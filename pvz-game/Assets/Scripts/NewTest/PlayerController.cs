@@ -7,7 +7,6 @@ public class PlayerController : MonoBehaviour
     public float currentSpeed;
     public float walkSpeed = 3f;
     public float sprintSpeed = 5f;
-    private CounterInteraction currentCounter;
     private float _verticalVelocity;
     private float _gravity = -9.81f;
     [SerializeField] private CharacterController _characterController;
@@ -48,27 +47,6 @@ public class PlayerController : MonoBehaviour
         Vector3 finalMove = new Vector3(horizontalMove.x, _verticalVelocity, horizontalMove.z);
         _characterController.Move(finalMove * Time.deltaTime);
 
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-        {
-            TryInteract();
-        }
-    }
-    private void TryInteract()
-    {
-        // Если мы стоим рядом со стойкой, выз ываем её метод Interact
-        if (currentCounter != null)
-        {
-            currentCounter.Interact();
-        }
-    }
-    public void SetCurrentCounter(CounterInteraction counter)
-    {
-        currentCounter = counter;
-    }
-
-    public void ClearCurrentCounter()
-    {
-        currentCounter = null;
     }
 
     private Vector3 GetForward()

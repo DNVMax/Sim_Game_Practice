@@ -13,25 +13,22 @@ public class ScannerAndGrabber : MonoBehaviour
     public CinemachineInputAxisController cameraInputController;
 
     private Rigidbody grabbedBox;
-    private float grabDistance; // Расстояние, на котором схватили коробку
+    private float grabDistance;
 
     private void Update()
     {
         if (Mouse.current == null) return;
 
-        // ЛКМ — Сканировать (пикнуть)
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             TryScan();
         }
 
-        // Нажали и ДЕРЖИМ ПКМ — хватаем коробку
         if (Mouse.current.rightButton.wasPressedThisFrame)
         {
             TryGrabBox();
         }
 
-        // Отпустили ПКМ — бросаем коробку
         if (Mouse.current.rightButton.wasReleasedThisFrame && grabbedBox != null)
         {
             DropBox();
@@ -42,14 +39,12 @@ public class ScannerAndGrabber : MonoBehaviour
     {
         if (grabbedBox != null)
         {
-            // Колесиком мыши можно приближать/отдалять коробку к себе и от себя
             float scroll = Mouse.current.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
             {
                 grabDistance = Mathf.Clamp(grabDistance + scroll * 0.002f, 1.2f, interactDistance);
             }
 
-            // Точка назначения строго на расстоянии grabDistance от камеры
             Vector3 targetPosition = cameraTransform.position + cameraTransform.forward * grabDistance;
             grabbedBox.linearVelocity = (targetPosition - grabbedBox.position) * dragSpeed;
         }
@@ -82,7 +77,7 @@ public class ScannerAndGrabber : MonoBehaviour
                     grabbedBox.useGravity = false;
                     grabbedBox.angularVelocity = Vector3.zero;
                     grabbedBox.freezeRotation = true;
-                    grabbedBox.interpolation = RigidbodyInterpolation.Interpolate; // <-- Делает движение идеально плавным
+                    grabbedBox.interpolation = RigidbodyInterpolation.Interpolate;
                 }
             }
         }
@@ -92,7 +87,7 @@ public class ScannerAndGrabber : MonoBehaviour
     {
         grabbedBox.useGravity = true;
         grabbedBox.freezeRotation = false;
-        grabbedBox.interpolation = RigidbodyInterpolation.None; // <-- Возвращаем обратно после броска
+        grabbedBox.interpolation = RigidbodyInterpolation.None;
         grabbedBox = null;
     }
 }

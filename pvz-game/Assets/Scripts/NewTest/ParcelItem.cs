@@ -5,7 +5,7 @@ public class ParcelItem : MonoBehaviour
 {
     public string itemName = "Кроссовки";
     public bool isScannedForOrder = false;
-    public TextMeshPro labelText; // Ссылка на 3D-текст на коробке
+    public TextMeshPro labelText;
 
     private void Start()
     {

@@ -46,7 +46,7 @@ public class OrderManager : MonoBehaviour
 
         hasActiveOrder = true;
 
-        // Ограничиваем размер заказа, чтобы не требовать больше товаров, чем есть на складе
+        // Ограничиваем заказ, чтобы не давать в квест товаров, больше чем есть на складе
         int actualCount = Mathf.Min(itemCount, availableItems.Count);
 
         for (int i = 0; i < actualCount; i++)
@@ -110,4 +110,10 @@ public class OrderManager : MonoBehaviour
         // Temp debug
         Debug.Log("Товар отдан клиенту");
     }
+
+    public int GetOrderCount()
+    {
+        return currentOrder.Count;
+    }
+
 }
