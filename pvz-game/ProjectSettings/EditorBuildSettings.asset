@@ -9,10 +9,7 @@ EditorBuildSettings:
     path: Assets/Scenes/MainMenu.unity
     guid: f3910f292e92a3648a3bb28191e23a3a
   - enabled: 1
-    path: Assets/Scenes/MainScene.unity
-    guid: cedfa7495a7603d41a5270e841bd3315
-  - enabled: 1
-    path: Assets/Scenes/TestScene.unity
-    guid: 4668c48debe9e9c4d87dfad4df5e538b
+    path: Assets/Scenes/MainRoom.unity
+    guid: 7d279e3a5a20cdf41b4399f88cb9e0ea
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: 5d309cc6beecc5f46aa161dd4e6e0572, type: 2}

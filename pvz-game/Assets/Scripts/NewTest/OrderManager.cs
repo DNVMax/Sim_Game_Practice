@@ -7,7 +7,7 @@ public class OrderManager : MonoBehaviour
 {
     public static OrderManager Instance;
 
-    public List<string> allPossibleItems = new List<string> { "Кроссовки", "Чайник", "Клавиатура", "Книга" };
+    public List<string> allPossibleItems = new List<string> { "Кроссовки", "Чайник", "Клавиатура", "Книга", "Телефон", "Ноутбук", "Носки", "Худи", "Микрофон", "Мышка", "Наушники"};
     public GameObject questTrackerPanel;
     public TextMeshProUGUI questListText;
 

@@ -443,7 +443,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuButtons
   mainButtonsPanel: {fileID: 760217815}
   settingsPanel: {fileID: 0}
-  gameSceneName: TestScene
+  gameSceneName: MainRoom
 --- !u!1 &760217815
 GameObject:
   m_ObjectHideFlags: 0
