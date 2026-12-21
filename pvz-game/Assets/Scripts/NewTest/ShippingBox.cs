@@ -31,22 +31,12 @@ public class ShippingBox : MonoBehaviour, IInteractable
 
     private void FillBoxWithItems()
     {
-        if (itemPrefabs == null || itemPrefabs.Length == 0 || innerItemPoints.Length == 0 || OrderManager.Instance == null) return;
-
-        List<string> possibleNames = OrderManager.Instance.allPossibleItems;
-        if (possibleNames.Count == 0) return;
+        if (itemPrefabs == null || itemPrefabs.Length == 0 || innerItemPoints.Length == 0) return;
 
         foreach (Transform point in innerItemPoints)
         {
             GameObject randomPrefab = itemPrefabs[Random.Range(0, itemPrefabs.Length)];
             GameObject newItem = Instantiate(randomPrefab, point.position, point.rotation, transform);
-
-            ParcelItem parcel = newItem.GetComponent<ParcelItem>();
-            if (parcel != null)
-            {
-                string randomName = possibleNames[Random.Range(0, possibleNames.Count)];
-                parcel.SetItemName(randomName);
-            }
 
             newItem.SetActive(false);
             spawnedItems.Add(newItem);
@@ -66,9 +56,12 @@ public class ShippingBox : MonoBehaviour, IInteractable
 
     public string GetPrompt()
     {
-        if (!isOpen) return "[E] Открыть коробку";
+        if (!isOpen)
+        {
+            if (HasBoxOnTop()) return "Сначала снимите коробку сверху";
+            return "[E] Открыть коробку";
+        }
 
-        // Если коробка открыта и все товары из неё уже забрали — разрешаем выбросить
         if (IsBoxEmpty()) return "[E] Выбросить пустую коробку";
 
         return "";
@@ -78,12 +71,40 @@ public class ShippingBox : MonoBehaviour, IInteractable
     {
         if (!isOpen)
         {
+            if (HasBoxOnTop()) return;
             OpenBox();
         }
         else if (IsBoxEmpty())
         {
-            Destroy(gameObject); // Удаляем пустую коробку с карты
+            Destroy(gameObject);
         }
+    }
+
+    private bool HasBoxOnTop()
+    {
+        Collider[] boxColliders = GetComponentsInChildren<Collider>();
+        if (boxColliders.Length == 0) return false;
+
+        Bounds totalBounds = boxColliders[0].bounds;
+        for (int i = 1; i < boxColliders.Length; i++)
+        {
+            totalBounds.Encapsulate(boxColliders[i].bounds);
+        }
+
+        // Проверяем небольшую зону прямо над крышкой коробки
+        Vector3 topCheckCenter = new Vector3(totalBounds.center.x, totalBounds.max.y + 0.15f, totalBounds.center.z);
+        Vector3 topCheckHalfExtents = new Vector3(totalBounds.extents.x * 0.8f, 0.1f, totalBounds.extents.z * 0.8f);
+
+        Collider[] hits = Physics.OverlapBox(topCheckCenter, topCheckHalfExtents);
+        foreach (var col in hits)
+        {
+            ShippingBox otherBox = col.GetComponentInParent<ShippingBox>();
+            if (otherBox != null && otherBox != this)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void OpenBox()
@@ -105,10 +126,8 @@ public class ShippingBox : MonoBehaviour, IInteractable
         }
     }
 
-    // Проверяем, не осталось ли товаров внутри коробки
     private bool IsBoxEmpty()
     {
-        // Оцениваем центр и размер самой коробки по её коллайдерам
         Collider[] boxColliders = GetComponentsInChildren<Collider>();
         if (boxColliders.Length == 0) return true;
 
@@ -118,16 +137,15 @@ public class ShippingBox : MonoBehaviour, IInteractable
             totalBounds.Encapsulate(boxColliders[i].bounds);
         }
 
-        // Проверяем, есть ли внутри границ коробки хоть одна посылка
         Collider[] objectsInside = Physics.OverlapBox(totalBounds.center, totalBounds.extents * 0.9f);
         foreach (var col in objectsInside)
         {
-            if (col.GetComponent<ParcelItem>() != null)
+            if (col.GetComponentInParent<ParcelItem>() != null)
             {
-                return false; // Внутри ещё лежит товар
+                return false;
             }
         }
 
-        return true; // Коробка пуста
+        return true;
     }
 }

@@ -1,17 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
-using System;
 
 public class OrderManager : MonoBehaviour
 {
     public static OrderManager Instance;
 
-    public List<string> allPossibleItems = new List<string> { "Кроссовки", "Чайник", "Клавиатура", "Книга", "Телефон", "Ноутбук", "Носки", "Худи", "Микрофон", "Мышка", "Наушники"};
+    [Header("UI Трекер заказа")]
     public GameObject questTrackerPanel;
     public TextMeshProUGUI questListText;
 
-    private Dictionary<string, bool> currentOrder = new Dictionary<string, bool>();
+    // Хранит связку: ID посылки -> Информация о заказе
+    private class OrderEntry
+    {
+        public string parcelID;
+        public string shelfName;
+        public bool isScanned;
+    }
+
+    private List<OrderEntry> currentOrder = new List<OrderEntry>();
+    private int currentOrderNumber = 1000;
     public bool hasActiveOrder = false;
 
     private void Awake()
@@ -24,80 +32,84 @@ public class OrderManager : MonoBehaviour
     {
         currentOrder.Clear();
 
-        // Нахождение коробок на сцене
-        ParcelItem[] boxesOnScene = FindObjectsByType<ParcelItem>();
+        // Находим все посылки на сцене
+        ParcelItem[] allParcels = FindObjectsByType<ParcelItem>(FindObjectsSortMode.None);
 
-        // Сбор уникальных товаров из имеющихся на складе
-        List<string> availableItems = new List<string>();
-        foreach (ParcelItem box in boxesOnScene)
+        // Отбираем только те, что разложены по полкам и еще не отсканированы
+        List<ParcelItem> availableOnShelves = new List<ParcelItem>();
+        foreach (ParcelItem parcel in allParcels)
         {
-            if (!box.isScannedForOrder && !availableItems.Contains(box.itemName))
+            if (!parcel.isScannedForOrder && parcel.IsOnShelf())
             {
-                availableItems.Add(box.itemName);
+                availableOnShelves.Add(parcel);
             }
         }
 
-        // Если на складе вообще нет коробок - заказ не создается
-        if (availableItems.Count == 0)
+        if (availableOnShelves.Count == 0)
         {
-            Debug.Log("На складе пусто! Сначала примите посылки.");
+            Debug.Log("На стеллажах нет разложенных товаров! Сначала разложите посылки на полки.");
             return;
         }
 
         hasActiveOrder = true;
+        currentOrderNumber = Random.Range(1000, 9999);
 
-        // Ограничиваем заказ, чтобы не давать в квест товаров, больше чем есть на складе
-        int actualCount = Mathf.Min(itemCount, availableItems.Count);
+        int actualCount = Mathf.Min(itemCount, availableOnShelves.Count);
 
         for (int i = 0; i < actualCount; i++)
         {
-            int randomIndex = UnityEngine.Random.Range(0, availableItems.Count);
-            string chosenItem = availableItems[randomIndex];
+            int randomIndex = Random.Range(0, availableOnShelves.Count);
+            ParcelItem chosenParcel = availableOnShelves[randomIndex];
 
-            currentOrder.Add(chosenItem, false);
-            availableItems.RemoveAt(randomIndex); // Убираем, чтобы не выпал дважды
+            currentOrder.Add(new OrderEntry
+            {
+                parcelID = chosenParcel.parcelID,
+                shelfName = chosenParcel.shelfNumber,
+                isScanned = false
+            });
+
+            availableOnShelves.RemoveAt(randomIndex);
         }
 
         if (questTrackerPanel != null) questTrackerPanel.SetActive(true);
         UpdateTrackerUI();
-
-        // Temp debug
-        Debug.Log("Заказ принят");
     }
 
-
-    public bool ScanItem(string itemName)
+    public bool ScanItem(string scannedID)
     {
         if (!hasActiveOrder) return false;
 
-        if (currentOrder.ContainsKey(itemName) && !currentOrder[itemName])
+        foreach (var entry in currentOrder)
         {
-            currentOrder[itemName] = true;
-            UpdateTrackerUI();
-            
-            // Temp debug
-            Debug.Log("Товар пикнут: " + itemName);
-            return true;
+            if (entry.parcelID == scannedID && !entry.isScanned)
+            {
+                entry.isScanned = true;
+                UpdateTrackerUI();
+                return true;
+            }
         }
         return false;
     }
 
     private void UpdateTrackerUI()
     {
-        string text = "<b>Заказ:</b>\n";
-        foreach (var item in currentOrder)
+        string text = $"<b>Заказ №{currentOrderNumber}:</b>\n";
+        foreach (var entry in currentOrder)
         {
-            text += item.Value ? $"<color=green>[V] {item.Key}</color>\n" : $"[ ] {item.Key}\n";
+            string line = $"Коробка #{entry.parcelID} — Полка {entry.shelfName}";
+            text += entry.isScanned ? $"<color=green>[V] {line}</color>\n" : $"[ ] {line}\n";
         }
+
         if (questListText != null) questListText.text = text;
     }
 
     public bool IsOrderComplete()
     {
-        if (!hasActiveOrder) return false;
-        foreach (var item in currentOrder)
+        if (!hasActiveOrder || currentOrder.Count == 0) return false;
+
+        foreach (var entry in currentOrder)
         {
-            if (!item.Value) return false;
+            if (!entry.isScanned) return false;
         }
         return true;
     }
@@ -107,13 +119,10 @@ public class OrderManager : MonoBehaviour
         hasActiveOrder = false;
         currentOrder.Clear();
         if (questTrackerPanel != null) questTrackerPanel.SetActive(false);
-        // Temp debug
-        Debug.Log("Товар отдан клиенту");
     }
 
     public int GetOrderCount()
     {
         return currentOrder.Count;
     }
-
 }

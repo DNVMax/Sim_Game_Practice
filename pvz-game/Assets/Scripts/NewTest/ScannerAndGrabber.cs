@@ -9,7 +9,7 @@ public class ScannerAndGrabber : MonoBehaviour
     public float interactDistance = 4f;
     public float dragSpeed = 15f;
 
-    [Tooltip("Перетащи сюда объект CinemachineCamera, если хочешь, чтобы при зажатии ПКМ камера не крутилась и ты мог водить коробкой по всему экрану")]
+    [Tooltip("Перетащи сюда объект CinemachineCamera, если хочешь блокировать поворот камеры при перетаскивании")]
     public CinemachineInputAxisController cameraInputController;
 
     private Rigidbody grabbedBox;
@@ -55,8 +55,8 @@ public class ScannerAndGrabber : MonoBehaviour
         Ray ray = new Ray(cameraTransform.position, cameraTransform.forward);
         if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
         {
-            ParcelItem item = hit.collider.GetComponent<ParcelItem>();
-            if (item != null && OrderManager.Instance.ScanItem(item.itemName))
+            ParcelItem item = hit.collider.GetComponentInParent<ParcelItem>();
+            if (item != null && OrderManager.Instance.ScanItem(item.parcelID))
             {
                 item.isScannedForOrder = true;
             }
@@ -68,27 +68,42 @@ public class ScannerAndGrabber : MonoBehaviour
         Ray ray = new Ray(cameraTransform.position, cameraTransform.forward);
         if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
         {
-            if (hit.collider.GetComponent<ParcelItem>() != null)
+            // Проверяем, смотрим ли мы на маленькую посылку
+            ParcelItem parcel = hit.collider.GetComponentInParent<ParcelItem>();
+            if (parcel != null)
             {
-                grabbedBox = hit.collider.GetComponent<Rigidbody>();
-                if (grabbedBox != null)
-                {
-                    grabDistance = hit.distance;
-                    grabbedBox.useGravity = false;
-                    grabbedBox.angularVelocity = Vector3.zero;
-                    grabbedBox.freezeRotation = true;
-                    grabbedBox.interpolation = RigidbodyInterpolation.Interpolate;
-                }
+                StartGrabbing(parcel.GetComponent<Rigidbody>(), hit.distance);
+                return;
+            }
+
+            // Или на закрытую большую транспортную коробку
+            ShippingBox shippingBox = hit.collider.GetComponentInParent<ShippingBox>();
+            if (shippingBox != null && !shippingBox.isOpen)
+            {
+                StartGrabbing(shippingBox.GetComponent<Rigidbody>(), hit.distance);
             }
         }
     }
 
+    private void StartGrabbing(Rigidbody rb, float distance)
+    {
+        if (rb == null) return;
+
+        grabbedBox = rb;
+        grabDistance = distance;
+        grabbedBox.useGravity = false;
+        grabbedBox.angularVelocity = Vector3.zero;
+        grabbedBox.freezeRotation = true;
+        grabbedBox.interpolation = RigidbodyInterpolation.Interpolate;
+    }
+
     private void DropBox()
     {
+        if (grabbedBox == null) return;
+
         grabbedBox.useGravity = true;
         grabbedBox.freezeRotation = false;
         grabbedBox.interpolation = RigidbodyInterpolation.None;
         grabbedBox = null;
     }
 }
-
